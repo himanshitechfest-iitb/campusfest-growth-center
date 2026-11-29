@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFest Growth Center</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--line:#e3e6ea;--text:#191919;--muted:#666;--blue:#257de0;--blue-soft:#e8f1fc;--good:#0a7a2f;--good-bg:#e6f4ea;--warn:#9a6700;--warn-bg:#fff4d6;--bad:#b42318;--bad-bg:#fde8e6;--grey-bg:#eef0f2;--bar-bg:#edf0f3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:600}
+h2{font-size:15px}h3{font-size:13px}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr) auto;grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .brand{font-weight:700;font-size:15px;margin-right:6px}
+header .asof{display:flex;align-items:center;gap:8px;flex:1;min-width:320px}
+header .asof input[type=range]{flex:1;min-width:120px;accent-color:var(--blue)}
+nav{background:var(--surface);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:6px;font-size:14px}
+nav button:hover{background:var(--grey-bg)}
+nav button.on{background:var(--blue-soft);color:#0b4f9e;font-weight:600}
+nav .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px 10px}
+main{overflow:auto;padding:16px;min-width:0}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.card h2{margin-bottom:10px}
+.sub{color:var(--muted);font-size:12px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.01em;margin:2px 0}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.meter{height:6px;background:var(--bar-bg);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.meter i.over{background:var(--bad)}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:650;white-space:nowrap;background:var(--grey-bg);color:#444}
+.chip.good{background:var(--good-bg);color:var(--good)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.blue{background:var(--blue-soft);color:#0b4f9e}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--surface)}
+tr.click{cursor:pointer}tr.click:hover td{background:#fafbfc}
+.scroll{overflow:auto}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;cursor:pointer}
+.btn:hover{background:var(--grey-bg)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#1c6bc4}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn.danger{color:var(--bad)}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;max-width:100%}
+input.num{width:90px;text-align:right}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.funnel .f{display:grid;grid-template-columns:150px 1fr 150px;gap:10px;align-items:center;margin:6px 0}
+.funnel .bar{height:20px;background:var(--bar-bg);border-radius:4px;overflow:hidden}
+.funnel .bar i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}
+.funnel .bar i.anon{background:#9db9da}
+.funnel .n{font-variant-numeric:tabular-nums;font-weight:600}
+.funnel .r{font-size:12px;color:var(--muted)}
+.note{background:#fbfcfd;border:1px dashed var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.alert:last-child{border-bottom:0}
+.alert .t{flex:1;min-width:0}
+svg text{font:11px system-ui,sans-serif;fill:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:4px 8px;border-radius:4px;z-index:50;display:none}
+aside.chat{width:400px;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+aside.chat.closed{display:none}
+.chat-head{padding:10px 12px;border-bottom:1px solid var(--line)}
+.chat-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:100%;padding:8px 11px;border-radius:10px;overflow-wrap:anywhere}
+.msg.user{background:var(--blue);color:#fff;align-self:flex-end;max-width:88%}
+.msg.bot{background:#f3f5f7;align-self:flex-start}
+.msg.bot p{margin:0 0 6px}.msg.bot p:last-child{margin:0}.msg.bot ul,.msg.bot ol{margin:4px 0 6px;padding-left:20px}
+.msg.bot table{font-size:12px;margin:6px 0;display:block;overflow:auto}
+.msg.bot th{position:static;background:transparent}
+.msg.bot code{background:#e6e9ed;padding:0 4px;border-radius:3px;font-size:12px}
+.msg.err{background:var(--bad-bg);color:var(--bad)}
+details.trace{font-size:12px;color:var(--muted);margin-top:6px}
+details.trace pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px;max-height:220px;overflow:auto;margin:4px 0}
+.proposal{border:1px solid var(--blue);border-radius:8px;padding:10px;background:#fff;align-self:stretch}
+.proposal dl{display:grid;grid-template-columns:80px 1fr;gap:2px 8px;margin:6px 0;font-size:13px}
+.proposal dt{color:var(--muted)}.proposal dd{margin:0}
+.chat-in{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px}
+.chat-in textarea{flex:1;resize:none;height:56px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.sugg button{all:unset;cursor:pointer;font-size:12px;border:1px solid var(--line);border-radius:12px;padding:3px 9px;background:#fff}
+.sugg button:hover{background:var(--blue-soft)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:40;overflow:auto}
+.modal{background:#fff;border-radius:10px;padding:18px;width:min(760px,100%);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.form{display:grid;grid-template-columns:130px 1fr;gap:8px 10px;align-items:center}
+.form textarea,.form input[type=text],.form select{width:100%}
+.steps .s{display:grid;grid-template-columns:230px 1fr 120px;gap:10px;align-items:center;margin:5px 0;font-size:13px}
+.steps .track{position:relative;height:14px;background:var(--bar-bg);border-radius:3px}
+.steps .track i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:3px}
+.steps .track i.low{background:var(--bad)}
+.steps .track b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#191919}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+main.anim .card{animation:rise .35s ease-out both}
+main.anim .grid .card:nth-child(2){animation-delay:.05s}main.anim .grid .card:nth-child(3){animation-delay:.1s}main.anim .grid .card:nth-child(4){animation-delay:.15s}
+main.anim .meter i,main.anim .funnel .bar i{transform-origin:left;animation:growX .7s cubic-bezier(.2,.7,.2,1) both}
+main.anim svg rect[data-tip]{transform-box:fill-box;transform-origin:bottom;animation:growY .6s cubic-bezier(.2,.7,.2,1) both}
+.steps .track i{transform-origin:left;animation:growX .6s ease-out both}
+.meter i,.funnel .bar i{transition:width .25s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#191919;color:#fff;padding:8px 14px;border-radius:6px;z-index:60;display:none}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow:auto}nav .foot{display:none}aside.chat{position:fixed;inset:0;width:auto;z-index:30}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="brand">CampusFest Growth Center</span>
+    <div class="asof">
+      <label for="asof" class="sub">Data as of end of</label>
+      <input type="date" id="asof">
+      <input type="range" id="asofRange" min="0" max="1" value="1" aria-label="As-of date slider">
+      <span id="phase" class="chip"></span>
+    </div>
+    <span id="source" class="chip"></span>
+    <button class="btn primary" data-act="toggle-chat">AI analyst</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+  <aside class="chat closed" id="chat">
+    <div class="chat-head spread"><div><h2>AI growth analyst</h2><div class="sub" id="chatSub"></div></div><div class="row"><button class="btn small" data-act="chat-settings">Settings</button><button class="btn small" data-act="chat-clear">Clear</button><button class="btn small" data-act="toggle-chat">Close</button></div></div>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="sugg" id="chatSugg"></div>
+    <div class="chat-in"><textarea id="chatInput" placeholder="Ask about the campaign data…"></textarea><button class="btn primary" data-act="chat-send">Send</button></div>
+  </aside>
+</div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<div id="modal"></div>
+<script src="xlsx.full.min.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
