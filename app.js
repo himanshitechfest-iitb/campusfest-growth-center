@@ -64,19 +64,20 @@
   /* ---------- small components ---------- */
   const verdictChip = (v) => `<span class="chip ${v === 'SCALE' ? 'good' : v === 'STOP / CUT' ? 'bad' : v === 'FIX' ? 'warn' : ''}">${esc(v)}</span>`;
   function kpi(label, value, goal, share, sub, overIsBad) {
-    const w = Math.max(0, Math.min(100, (share || 0) * 100));
-    return `<div class="card kpi"><div class="l">${esc(label)}</div><div class="v">${value}</div><div class="meter"><i class="${overIsBad && share > 1 ? 'over' : ''}" style="width:${w}%"></i></div><div class="sub">${goal ? `${pct(share)} of goal ${goal}` : 'No goal set'}${sub ? ' · ' + esc(sub) : ''}</div></div>`;
+    const r = 22, c = 2 * Math.PI * r, s = Math.max(0, Math.min(1, share || 0)), over = overIsBad && share > 1;
+    const ring = goal ? `<svg class="ring" width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="${pct(share)} of goal"><circle cx="29" cy="29" r="${r}" fill="none" stroke="#26262b" stroke-width="5"/><circle class="arc" cx="29" cy="29" r="${r}" fill="none" stroke="${over ? '#ff7a6b' : s >= 1 ? '#4ade80' : '#ffffff'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - s)}" style="--c:${c}" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle">${pct(share)}</text></svg>` : '';
+    return `<div class="card kpi"><div class="l">${esc(label)}</div>${ring}<div class="v">${value}</div><div class="sub">${goal ? `of goal ${goal}` : 'No goal set'}${sub ? ' · ' + esc(sub) : ''}</div></div>`;
   }
   function barChart(points, fmt) {
     if (!points.length) return '<div class="sub">No data in this period.</div>';
     const W = 640, H = 190, pl = 44, pb = 22, pt = 8; const max = Math.max(1, ...points.map((p) => p.value)); const min = Math.min(0, ...points.map((p) => p.value));
     const bw = (W - pl - 6) / points.length; const y = (v) => pt + (H - pt - pb) * (1 - (v - min) / (max - min || 1)); const y0 = y(0);
-    const ticks = [0, max / 2, max].map((v) => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ea"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('');
+    const ticks = [0, max / 2, max].map((v) => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#26262b" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('');
     const step = Math.ceil(points.length / 7);
-    const bars = points.map((p, i) => { const yy = y(Math.max(0, p.value)), h = Math.max(1, Math.abs(y(p.value) - y0)); return `<rect x="${pl + i * bw + 1}" y="${p.value >= 0 ? yy : y0}" width="${Math.max(1, bw - 2)}" height="${h}" rx="2" fill="#257de0" data-tip="${esc(p.period)}: ${esc(fmt(p.value))}"/>` + (i % step === 0 ? `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(p.period.slice(5))}</text>` : ''); }).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bar chart">${ticks}${bars}</svg>`;
+    const bars = points.map((p, i) => { const yy = y(Math.max(0, p.value)), h = Math.max(1, Math.abs(y(p.value) - y0)); return `<rect x="${pl + i * bw + 1}" y="${p.value >= 0 ? yy : y0}" width="${Math.max(1, bw - 2)}" height="${h}" rx="3" fill="url(#barg)" data-tip="${esc(p.period)}: ${esc(fmt(p.value))}"/>` + (i % step === 0 ? `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(p.period.slice(5))}</text>` : ''); }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bar chart"><defs><linearGradient id="barg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8f8f9a"/></linearGradient></defs>${ticks}${bars}</svg>`;
   }
-  function funnelRow(label, value, max, rate, anon) { return `<div class="f"><div>${esc(label)}</div><div class="bar"><i class="${anon ? 'anon' : ''}" style="width:${max ? Math.max(0.5, (value / max) * 100) : 0}%"></i></div><div><span class="n">${n(value)}</span> <span class="r">${rate || ''}</span></div></div>`; }
+  function funnelRow(label, value, max, rate, anon, cls) { return `<div class="f ${cls || ''}"><div>${esc(label)}</div><div class="bar"><i class="${anon ? 'anon' : ''}" style="width:${max ? Math.max(0.5, (value / max) * 100) : 0}%"></i></div><div><span class="n">${n(value)}</span> <span class="r">${rate || ''}</span></div></div>`; }
 
   /* ---------- views ---------- */
   function viewOverview() {
@@ -106,10 +107,10 @@
         ${funnelRow('Landing sessions', t.sessions, t.clicks, pct(t.click_to_session) + ' of clicks', true)}
         ${funnelRow('Form starts', t.form_starts, t.clicks, pct(t.session_to_form_start) + ' of sessions', true)}
         <div class="sub" style="margin-top:10px">Identified external people (de-duplicated)</div>
-        ${funnelRow('Identified', t.identified_external, t.identified_external, '')}
-        ${funnelRow('Registered', t.registered_external, t.identified_external, pct(div(t.registered_external, t.identified_external)) + ' of identified')}
-        ${funnelRow('Confirmed', t.confirmed, t.identified_external, pct(t.confirm_rate) + ' of registered')}
-        ${pre ? `<div class="note" style="margin-top:8px">No check-ins yet. Attendance appears here from the event date.</div>` : funnelRow('Attended (verified)', s.attendance.unique_external_attendees, t.identified_external, pct(t.show_rate_of_registered) + ' of registered + walk-ins')}
+        ${funnelRow('Identified', t.identified_external, t.identified_external, '', false, 'ppl')}
+        ${funnelRow('Registered', t.registered_external, t.identified_external, pct(div(t.registered_external, t.identified_external)) + ' of identified', false, 'ppl')}
+        ${funnelRow('Confirmed', t.confirmed, t.identified_external, pct(t.confirm_rate) + ' of registered', false, 'ppl')}
+        ${pre ? `<div class="note" style="margin-top:8px">No check-ins yet. Attendance appears here from the event date.</div>` : funnelRow('Attended (verified)', s.attendance.unique_external_attendees, t.identified_external, pct(t.show_rate_of_registered) + ' of registered + walk-ins', false, 'ppl last')}
       </div>
       <div class="card"><div class="spread"><h2>What needs attention</h2><button class="btn small" data-act="ask" data-q="What are the biggest problems in the funnel right now and what should we do about them?">Ask the analyst</button></div>
         ${alerts.length ? alerts.join('') : '<div class="sub">Nothing is breaching a threshold on this date.</div>'}
@@ -141,8 +142,8 @@
       const x = d[i]; const dec = (App.state.decisions[c.campaign_id] || {}).decision || '';
       const open = App.state.tasks.filter((t) => t.campaign_id === c.campaign_id && t.status !== 'done').length;
       return `<tr class="click" data-act="camp" data-cid="${esc(c.campaign_id)}"><td class="l"><b>${esc(c.campaign_name)}</b><div class="sub">${esc(c.owner_name)}</div></td>
-      <td>${inr(c.spend)}</td><td>${n(c.identified)}</td><td>${n(c.registrations)}</td><td>${n(c.confirmed)}</td><td>${pct(c.intent_rate)}</td><td>${pct(c.cancel_rate, 1)}</td>
-      <td>${pre ? '–' : n(c.attended)}</td><td>${pre ? '–' : pct(c.show_rate_of_registered)}</td><td>${inr(c.cost_per_registration)}</td><td>${inr(c.cost_per_expected_attendee)}</td>
+      <td>${inr(c.spend)}</td><td>${n(c.identified)}</td><td>${n(c.registrations)}</td><td>${n(c.confirmed)}</td><td><span class="mb"><i class="${c.intent_rate != null && c.intent_rate < 0.45 ? 'low' : ''}" style="width:${(c.intent_rate || 0) * 100}%"></i></span>${pct(c.intent_rate)}</td><td>${pct(c.cancel_rate, 1)}</td>
+      <td>${pre ? '–' : n(c.attended)}</td><td>${pre ? '–' : `<span class="mb"><i class="${c.show_rate_of_registered < 0.6 ? 'low' : ''}" style="width:${(c.show_rate_of_registered || 0) * 100}%"></i></span>` + pct(c.show_rate_of_registered)}</td><td>${inr(c.cost_per_registration)}</td><td>${inr(c.cost_per_expected_attendee)}</td>
       <td class="l">${verdictChip(x.verdict)}</td>
       <td class="l"><select data-chg="decision" data-cid="${esc(c.campaign_id)}" data-stop="1"><option value="">Not decided</option>${['Scale', 'Hold', 'Fix', 'Stop'].map((o) => `<option ${dec === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
       <td>${open}</td></tr>`;
@@ -297,10 +298,11 @@
   }
 
   /* ---------- render ---------- */
+  const ICON = { overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', campaigns: '<path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/>', planner: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', tasks: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>', data: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>' };
   const VIEWS = { overview: ['Overview', viewOverview], campaigns: ['Campaigns', viewCampaigns], planner: ['Planner', viewPlanner], tasks: ['Tasks', viewTasks], data: ['Data and definitions', viewData] };
   App.render = function () {
     const st = App.state; App._snap = null; const s = App.snap();
-    $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="${k === st.view ? 'on' : ''}" data-act="nav" data-view="${k}">${v[0]}</button>`).join('') + '<div class="foot">Saved in this browser.<br>All people-level counts are de-duplicated external people.</div>';
+    $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="${k === st.view ? 'on' : ''}" data-act="nav" data-view="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${v[0]}</button>`).join('') + '<div class="foot"><span class="eyebrow">Built by</span><b>Himanshi Garg</b>Roll no. 23B0433<br><a href="mailto:23b0433@iitb.ac.in">23b0433@iitb.ac.in</a><small>Growth APM assignment. Changes are saved in this browser. People counts are unique external people.</small></div>';
     const keep = document.activeElement && document.activeElement.dataset ? Object.assign({}, document.activeElement.dataset) : null;
     $('#main').innerHTML = (VIEWS[st.view] || VIEWS.overview)[1]();
     $('#main').classList.toggle('anim', App._lastView !== st.view); App._lastView = st.view;
