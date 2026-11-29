@@ -18,7 +18,7 @@
     { title: 'Release waitlisted registrations when a confirmed registrant cancels', campaign_id: '', owner: 'Dev Malhotra', due: '2025-03-28', priority: 'medium', status: 'todo', note: '', source: 'manual' },
     { title: 'Launch referral leaderboard for confirmed registrants', campaign_id: 'C05', owner: 'Dev Malhotra', due: '2025-02-28', priority: 'medium', status: 'done', note: '', source: 'manual' },
   ];
-  const defaults = () => ({ asOf: null, view: 'overview', tasks: SEED_TASKS.map((t, i) => Object.assign({ id: 'T' + (i + 1), created: '2025-01-20' }, t)), decisions: {}, thresholds: Object.assign({}, E.defaultThresholds), assumptions: { defaultShowRate: 0.75, showRate: {}, walkins: 0 }, plan: null, planPreset: 'base_2026', extra: { daily: [], targets: [] }, datasetName: 'Original dataset (CampusFest 2025)', ai: { apiKey: '', model: '' }, chartMetric: 'registrations', chartCampaign: '', taskFilter: { status: '', campaign: '', owner: '' } });
+  const defaults = () => ({ asOf: null, view: 'overview', tasks: SEED_TASKS.map((t, i) => Object.assign({ id: 'T' + (i + 1), created: '2025-01-20' }, t)), decisions: {}, thresholds: Object.assign({}, E.defaultThresholds), assumptions: { defaultShowRate: 0.75, showRate: {}, walkins: 0 }, plan: null, planPreset: 'base_2026', extra: { daily: [], targets: [] }, datasetName: 'Original dataset (CampusFest 2025)', ai: { apiKey: '', model: '' }, theme: 'dark', chartMetric: 'registrations', chartCampaign: '', taskFilter: { status: '', campaign: '', owner: '' } });
 
   const App = (window.App = { state: defaults(), raw: window.ORIGINAL_DATA, db: null, esc, fmt: { n, inr, pct } });
 
@@ -65,17 +65,17 @@
   const verdictChip = (v) => `<span class="chip ${v === 'SCALE' ? 'good' : v === 'STOP / CUT' ? 'bad' : v === 'FIX' ? 'warn' : ''}">${esc(v)}</span>`;
   function kpi(label, value, goal, share, sub, overIsBad) {
     const r = 22, c = 2 * Math.PI * r, s = Math.max(0, Math.min(1, share || 0)), over = overIsBad && share > 1;
-    const ring = goal ? `<svg class="ring" width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="${pct(share)} of goal"><circle cx="29" cy="29" r="${r}" fill="none" stroke="#26262b" stroke-width="5"/><circle class="arc" cx="29" cy="29" r="${r}" fill="none" stroke="${over ? '#ff7a6b' : s >= 1 ? '#4ade80' : '#ffffff'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - s)}" style="--c:${c}" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle">${pct(share)}</text></svg>` : '';
+    const ring = goal ? `<svg class="ring" width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="${pct(share)} of goal"><circle cx="29" cy="29" r="${r}" fill="none" style="stroke:var(--bar-bg)" stroke-width="5"/><circle class="arc" cx="29" cy="29" r="${r}" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - s)}" style="--c:${c};stroke:var(${over ? '--bad' : s >= 1 ? '--good' : '--bar'})" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle">${pct(share)}</text></svg>` : '';
     return `<div class="card kpi"><div class="l">${esc(label)}</div>${ring}<div class="v">${value}</div><div class="sub">${goal ? `of goal ${goal}` : 'No goal set'}${sub ? ' · ' + esc(sub) : ''}</div></div>`;
   }
   function barChart(points, fmt) {
     if (!points.length) return '<div class="sub">No data in this period.</div>';
     const W = 640, H = 190, pl = 44, pb = 22, pt = 8; const max = Math.max(1, ...points.map((p) => p.value)); const min = Math.min(0, ...points.map((p) => p.value));
     const bw = (W - pl - 6) / points.length; const y = (v) => pt + (H - pt - pb) * (1 - (v - min) / (max - min || 1)); const y0 = y(0);
-    const ticks = [0, max / 2, max].map((v) => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#26262b" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('');
+    const ticks = [0, max / 2, max].map((v) => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('');
     const step = Math.ceil(points.length / 7);
     const bars = points.map((p, i) => { const yy = y(Math.max(0, p.value)), h = Math.max(1, Math.abs(y(p.value) - y0)); return `<rect x="${pl + i * bw + 1}" y="${p.value >= 0 ? yy : y0}" width="${Math.max(1, bw - 2)}" height="${h}" rx="3" fill="url(#barg)" data-tip="${esc(p.period)}: ${esc(fmt(p.value))}"/>` + (i % step === 0 ? `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(p.period.slice(5))}</text>` : ''); }).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bar chart"><defs><linearGradient id="barg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8f8f9a"/></linearGradient></defs>${ticks}${bars}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bar chart"><defs><linearGradient id="barg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bar)"/><stop offset="1" style="stop-color:var(--bar2)"/></linearGradient></defs>${ticks}${bars}</svg>`;
   }
   function funnelRow(label, value, max, rate, anon, cls) { return `<div class="f ${cls || ''}"><div>${esc(label)}</div><div class="bar"><i class="${anon ? 'anon' : ''}" style="width:${max ? Math.max(0.5, (value / max) * 100) : 0}%"></i></div><div><span class="n">${n(value)}</span> <span class="r">${rate || ''}</span></div></div>`; }
 
@@ -309,8 +309,12 @@
     if (keep && (keep.plan || keep.th || keep.as)) { const sel = Object.entries(keep).map(([k, v]) => `[data-${k}="${v}"]`).join(''); try { const el = document.querySelector(sel); if (el) el.focus(); } catch (e) { /* ignore */ } }
     const a = $('#asof'), r = $('#asofRange'); a.min = App.db.minDate; a.max = App.db.maxDate; a.value = st.asOf; r.max = E.util.dayDiff(App.db.minDate, App.db.maxDate); r.value = E.util.dayDiff(App.db.minDate, st.asOf);
     $('#phase').textContent = s.phase.replace('_', ' '); $('#source').textContent = st.datasetName + (st.extra.daily.length ? ` + ${st.extra.daily.length} manual` : '');
+    App.applyTheme();
     if (window.Chat) window.Chat.refreshHeader();
   };
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  App.applyTheme = function () { const t = App.state.theme === 'light' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', t); const b = $('#themeBtn'); if (b) b.innerHTML = t === 'dark' ? SUN + 'Light mode' : MOON + 'Dark mode'; };
   App.setAsOf = function (d) { if (!d) return; if (d < App.db.minDate) d = App.db.minDate; if (d > App.db.maxDate) d = App.db.maxDate; App.state.asOf = d; App.save(); App.render(); };
 
   /* ---------- events ---------- */
@@ -318,7 +322,8 @@
     const el = ev.target.closest('[data-act]'); if (!el) return; if (ev.target.closest('[data-stop]')) return;
     const a = el.dataset.act, st = App.state;
     if (a === 'close-bg') { if (ev.target === el) App.closeModal(); return; }
-    if (a === 'nav') { st.view = el.dataset.view; App.save(); App.render(); }
+    if (a === 'theme') { st.theme = st.theme === 'light' ? 'dark' : 'light'; App.save(); App.applyTheme(); }
+    else if (a === 'nav') { st.view = el.dataset.view; App.save(); App.render(); }
     else if (a === 'close') App.closeModal();
     else if (a === 'camp') campaignModal(el.dataset.cid);
     else if (a === 'task-new') taskModal({ campaign_id: el.dataset.cid || '' });
@@ -334,7 +339,7 @@
     else if (a === 'target-clear') { st.extra.targets = []; App.rebuild(); App.save(); App.render(); }
     else if (a === 'preset') { st.planPreset = el.dataset.k; st.plan = JSON.parse(JSON.stringify(Object.assign(E.defaultPlan(App.db), E.PRESETS[el.dataset.k].plan))); App.save(); App.render(); }
     else if (a === 'reset-data') { clearRaw().then(() => { App.raw = window.ORIGINAL_DATA; st.datasetName = defaults().datasetName; st.asOf = null; st.plan = null; App.rebuild(); App.save(); App.render(); App.toast('Original dataset restored.'); }); }
-    else if (a === 'reset-all') { if (confirm('Reset tasks, decisions, manual entries, goals and plan to their starting state?')) { const ai = st.ai; clearRaw().then(() => { App.raw = window.ORIGINAL_DATA; App.state = defaults(); App.state.ai = ai; App.state.view = 'data'; App.rebuild(); App.save(); App.render(); }); } }
+    else if (a === 'reset-all') { if (confirm('Reset tasks, decisions, manual entries, goals and plan to their starting state?')) { const ai = st.ai, th = st.theme; clearRaw().then(() => { App.raw = window.ORIGINAL_DATA; App.state = defaults(); App.state.ai = ai; App.state.theme = th; App.state.view = 'data'; App.rebuild(); App.save(); App.render(); }); } }
     else if (window.Chat && window.Chat.onAction) window.Chat.onAction(a, el);
   });
   document.addEventListener('change', (ev) => {
