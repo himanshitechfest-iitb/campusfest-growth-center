@@ -1,7 +1,9 @@
 # CampusFest Growth Center
 
 Growth APM assignment, Challenge A (Attendee Growth)
-Himanshi Garg, roll number 23B0433
+Himanshi Garg, roll number 23B0433, 23b0433@iitb.ac.in
+
+**Live product:** https://campusfest-growth-center-two-rose.vercel.app/
 
 ## 1. What this is
 
@@ -22,6 +24,8 @@ I chose **Challenge A** because the attendee data tells a clear story once it is
 | Data and definitions | Upload a changed dataset, go back to the original, add daily numbers, add a new goal. |
 | AI analyst | Ask questions in plain English. It answers from the data in the app and can draft tasks. |
 
+The app opens in dark mode. The button in the top bar switches between dark and light mode, and the choice is remembered.
+
 Two things I want reviewers to try:
 
 - **The date picker at the top.** Pick any day and the whole app shows what was known at the end of that day. Try 2025-03-10 and 2025-04-20.
@@ -36,15 +40,15 @@ cd growth-center
 python3 -m http.server 8000
 ```
 
-Then I open http://localhost:8000. The dashboard, planner and tasks work straight away. For the chatbot I click **AI analyst → Settings** and paste a Gemini API key (free from Google AI Studio). The key stays in my browser only.
+Then I open http://localhost:8000. The dashboard, planner and tasks work straight away. For the chatbot I click **AI analyst → Settings** and paste an API key. It works with a **Groq** key (from console.groq.com, starts with `gsk_`) or a **Gemini** key (from Google AI Studio). The app finds out which one it is from the key. The key stays in my browser only.
 
 ### On Vercel
 
 1. Push this folder to GitHub and import it in Vercel (preset: Other, no build command). Or run `npx vercel --prod` inside the folder.
-2. In Project → Settings → Environment Variables, add `GEMINI_API_KEY`. `GEMINI_MODEL` is optional (the default is `gemini-3.5-flash`).
+2. In Project → Settings → Environment Variables, add **one** key: `GROQ_API_KEY` or `GEMINI_API_KEY`. The model is optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`) or `GEMINI_MODEL` (default `gemini-3.5-flash`). If I add both keys, Groq is used unless I also set `LLM_PROVIDER=gemini`.
 3. Redeploy. Now anyone with the link can use the chatbot. The key stays on the server.
 
-If that model is not available for the key, the app picks another Flash model by itself.
+If the model is not available for the key, the app tries another one by itself.
 
 ## 4. Files
 
@@ -54,7 +58,7 @@ If that model is not available for the key, the app picks another Flash model by
 | `engine.js` | All the maths: removing duplicates, numbers for any date, the scale/fix/stop rules, the planner. |
 | `app.js` | The screens, saving, file upload, task and data forms. |
 | `chat.js` | The chatbot: its tools, the chat loop and the confirm cards. |
-| `api/chat.js` | A small server function that calls Gemini so the key is hidden. |
+| `api/chat.js` | A small server function that calls Groq or Gemini so the key is hidden. |
 | `data.js` | The given dataset as JSON. |
 | `xlsx.full.min.js` | SheetJS library, used to read an uploaded Excel file. |
 
@@ -223,7 +227,7 @@ The rules I gave it: every number must come from a tool; say clearly what is a f
 ## 12. Tools I used
 
 - **Claude (Anthropic)** as my assistant for exploring the data, writing the code and drafting text. The choice of challenge, city, bets, limits and assumptions is mine, and I checked the results as listed below.
-- **Google Gemini API** for the chatbot inside the app.
+- **Groq API or Google Gemini API** for the chatbot inside the app. The app supports both; I only need one key.
 - **SheetJS 0.18.5** to read uploaded Excel files. I used it as it is.
 - **Vercel** to host the app.
 - **Playwright** to test the app in a browser.
@@ -237,11 +241,11 @@ I did not use any template or UI framework. The app is plain HTML, CSS and JavaS
 
 ## 13. What is not perfect yet
 
-- **Chatbot testing.** During the build, the chatbot's tools and the confirm flow were tested with a stand-in model, not with real Gemini. With a real key, please run the questions in section 10. The quality of the answers depends on the model.
+- **Chatbot testing.** During the build, the chatbot's tools and the confirm flow were tested with stand-in replies in both the Gemini and the Groq format, not with a real model. With a real key, please run the questions in section 10. The quality of the answers depends on the model.
 - **Saving is per browser.** Tasks, decisions and entries are saved in the browser I use. There is no login or shared database, so two people do not see each other's changes.
 - **Manual entry is limited.** I can add daily marketing numbers and new goals by hand. Registrations and check-ins change only when I upload a new dataset.
 - **The chatbot can still make mistakes.** The tools stop it from inventing numbers only if it uses them. The "Data used" link is there so anyone can check.
 - **The planner is simple.** It uses one number for rising costs and does not model how channels affect each other.
 - **One source per person.** The data records only one campaign per registration, so I cannot split credit between channels.
-- **Free Gemini limits.** A busy demo can hit the free limit for a minute.
+- **Free-tier limits.** Free Groq and Gemini keys have a limit on tokens per minute and per day. A long question can hit it. The app waits and tries again by itself, but a busy demo can still be slow for a minute. Pressing Clear in the chat keeps requests small.
 - **Upload format.** The uploaded file must be .xlsx with the same sheet and column names as the original.
